@@ -1,4 +1,4 @@
-name: Build/Release
+name: Test/Release
 
 on:
   push:
@@ -9,11 +9,14 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
-    outputs:
-      new_release_published: ${{ steps.semantic.outputs.new_release_published }}
-      new_release_version: ${{ steps.semantic.outputs.new_release_version }}
+  # phantom.mjs must run in any terminal on any OS: test and smoke-run the bundle on each one
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Check out git repository
@@ -24,52 +27,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-
-      - name: Enable Corepack and install Yarn
-        run: corepack enable && corepack install
-
-      - name: Get yarn cache directory
-        id: yarn-cache-dir
-        shell: bash
-        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
-
-      - name: Restore yarn cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ steps.yarn-cache-dir.outputs.dir }}
-          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
-
-      - name: Install dependencies
-        run: yarn install --immutable
-
-      - name: Test
-        run: yarn test
-
-      - name: Semantic Release
-        id: semantic
-        uses: cycjimmy/semantic-release-action@v4
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  build:
-    runs-on: ubuntu-latest
-    needs: release
-    if: needs.release.outputs.new_release_published == 'true'
-
-    steps:
-      - name: Check out git repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: master
-
-      - name: Install Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
 
       - name: Enable Corepack and install Yarn
         run: corepack enable && corepack install
@@ -95,13 +53,47 @@ jobs:
 
       - name: Build terminal app bundle
         run: yarn build
-        env:
-          NODE_ENV: production
 
-      - name: Upload bundle to release
+      - name: Smoke test bundle
+        run: node dist/phantom.mjs --version
+
+  release:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Check out git repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack and install Yarn
+        run: corepack enable && corepack install
+
+      - name: Get yarn cache directory
+        id: yarn-cache-dir
         shell: bash
-        run: |
-          VERSION="${{ needs.release.outputs.new_release_version }}"
-          gh release upload "v$VERSION" dist/phantom.mjs --clobber
+        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
+
+      - name: Restore yarn cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.yarn-cache-dir.outputs.dir }}
+          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # Bumps the version, builds dist/phantom.mjs and attaches it to the GitHub release (see .releaserc.json)
+      - name: Semantic Release
+        uses: cycjimmy/semantic-release-action@v4
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_ENV: production

@@ -54,4 +54,4 @@ node dist/phantom.mjs
 
 - On startup Phantom checks the latest GitHub release and shows `⬆ vX disponível (U)` in the header when a newer version exists. Press `U` for the update command.
 - Re-running `install.sh` always installs the latest release.
-- Releases are produced by semantic-release on every push to `master`; CI runs the tests, builds `dist/phantom.mjs` and attaches it to the GitHub release.
+- Releases are produced by semantic-release on every push to `master`: CI runs the tests and smoke-runs the bundle on Linux, macOS and Windows (Node 20 and 22), then semantic-release bumps the version, builds `dist/phantom.mjs` and attaches it to the GitHub release. No OS-specific installers are produced.
