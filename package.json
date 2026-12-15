@@ -1,7 +1,7 @@
 {
   "name": "phantom",
   "productName": "Phantom",
-  "version": "2.22.0",
+  "version": "3.0.0",
   "private": true,
   "description": "A silent, focused terminal companion for your links — offline-first with optional sync.",
   "type": "module",
