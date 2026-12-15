@@ -1,115 +1,57 @@
 # Installation & Distribution Guide
 
-This document describes how to generate the Phantom installers and how to install it on Linux systems.
+Phantom is distributed as a single self-contained file, `phantom.mjs`, that runs on **Node.js 20+**.
 
-## ⬇️ Download and Installation (Recommended)
-
-The easiest way to install is by downloading the latest version from the GitHub **Releases** page:
-
-👉 **[Download latest version (Releases)](https://github.com/victorradael/phantom/releases/latest)**
-
-1. Download the `.deb` file (for installation) or `.AppImage` (for direct execution).
-2. Follow the installation instructions below.
-
----
-
-## 🛠️ Generating Installers Locally (Development)
-
-### Prerequisites
-
-This project uses **Yarn 4** via [Corepack](https://yarnpkg.com/corepack). Run these commands once per machine before cloning:
+## ⬇️ Install (Recommended)
 
 ```bash
-corepack enable   # activates corepack as the yarn interceptor
-corepack install  # downloads and caches the Yarn version declared in package.json
+curl -fsSL https://raw.githubusercontent.com/victorradael/phantom/master/scripts/install.sh | bash
 ```
 
-> Corepack is included by default in all official Node.js distributions starting from v16.9.
+The script:
+1. Checks for `curl` and Node.js 20+.
+2. Removes the old desktop (Electron) Phantom or Mini Browser if present — **your data in `~/.config/Phantom` is kept** and read by the terminal app.
+3. Downloads `phantom.mjs` from the latest GitHub release into `~/.local/share/phantom`.
+4. Creates the `phantom` launcher in `~/.local/bin`.
 
-## 📦 Installation (Ubuntu/Debian)
+Override the locations with `PHANTOM_INSTALL_DIR` and `PHANTOM_BIN_DIR`.
 
-If you generated or downloaded a `.deb` file, you can install it via terminal:
-
-### Install:
+### Manual / Windows
+Download `phantom.mjs` from the [latest release](https://github.com/victorradael/phantom/releases/latest) and run:
 ```bash
-# Navigate to the download/dist folder and install the package
-sudo dpkg -i dist/phantom_*.deb
-# If dependencies are missing:
-sudo apt-get install -f
+node phantom.mjs
 ```
 
-### Uninstall:
+## 🧹 Uninstall
+
 ```bash
-sudo apt remove phantom
+curl -fsSL https://raw.githubusercontent.com/victorradael/phantom/master/scripts/uninstall.sh | bash
 ```
+Data in `~/.config/Phantom` is never removed. Delete it manually if you want a clean slate.
 
----
+## 🗂️ Where is my data?
 
-## 🚀 AppImage Execution
+| OS | Path |
+| :--- | :--- |
+| Linux | `~/.config/Phantom/config.json` (respects `XDG_CONFIG_HOME`) |
+| macOS | `~/Library/Application Support/Phantom/config.json` |
+| Windows | `%APPDATA%\Phantom\config.json` |
 
-The `AppImage` format does not require installation. Just grant execution permission:
+Set `PHANTOM_CONFIG_DIR` to use another directory. The file is written atomically with `0600` permissions because it holds the sync token.
 
-1. Right-click on the `dist/phantom_*.AppImage` file.
-2. Go to **Properties** > **Permissions** > Check **Allow executing file as program**.
-3. Or via terminal:
-   ```bash
-   chmod +x dist/phantom_*.AppImage
-   ./dist/phantom_*.AppImage
-   ```
+## 🛠️ Building Locally
 
----
-
-## 🧹 Cleanup (Development)
-
-To remove temporary build files:
+This project uses **Yarn 4** via [Corepack](https://yarnpkg.com/corepack):
 ```bash
-rm -rf dist/ out/
+corepack enable
+corepack install
+yarn
+yarn build          # dist/phantom.mjs
+node dist/phantom.mjs
 ```
-
----
 
 ## 🔄 Update Flow
 
-### Automated Script
-The `install.sh` script (linked in the README) automatically detects if Phantom (or Mini Browser) is already present on the system. If it finds a previous version, it automatically runs the uninstaller before applying the new version, ensuring a clean transition.
-
-### In-App Notifications
-Phantom periodically checks for new releases on GitHub. When a newer version is detected:
-1. An elegant **Blue Steel** notification appears in the corner of the screen.
-2. Clicking **"View Release"** opens the GitHub release page in your default browser, where you can download the latest `.deb` or `.AppImage`.
-
----
-
-## 🐧 Troubleshooting (Linux Sandbox)
-
-If the application fails to start with a "SUID sandbox helper" error, you can:
-
-1. **Run without sandbox (Quick)**:
-   Add `--no-sandbox` to the execution command.
-
-2. **Enable in Kernel (Recommended)**:
-   ```bash
-   sudo sysctl -w kernel.unprivileged_userns_clone=1
-   ```
-
-3. **Check Limits and AppArmor**:
-   *   Ensure `user.max_user_namespaces` is not 0.
-   *   If on Ubuntu 24.04+, you might need:
-       ```bash
-       sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-       ```
-
----
-
-## 🔐 Security Considerations
-
-When using the above commands to resolve Linux sandbox issues, be aware of the implications:
-
-| Command / Flag | Risk | Recommendation |
-| :--- | :--- | :--- |
-| `--no-sandbox` | Removes isolation between web content and your system. | Use only for development and with trusted URLs. |
-| `unprivileged_userns_clone` | Increases attack surface for Kernel exploits. | Required for Docker/Flatpak; keep enabled if using these tools. |
-| `apparmor_restrict_unprivileged_userns` | Removes a specific Ubuntu lock against privilege exploits. | Prefer enabling specific AppArmor profiles if in a production environment. |
-
-> [!IMPORTANT]
-> The sandbox is the browser's primary defense against malicious sites. Never browse unknown sites with the `--no-sandbox` flag active.
+- On startup Phantom checks the latest GitHub release and shows `⬆ vX disponível (U)` in the header when a newer version exists. Press `U` for the update command.
+- Re-running `install.sh` always installs the latest release.
+- Releases are produced by semantic-release on every push to `master`; CI runs the tests, builds `dist/phantom.mjs` and attaches it to the GitHub release.
