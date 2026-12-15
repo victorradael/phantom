@@ -44,7 +44,8 @@ test('reads data written by the Electron app (electron-store format)', () => {
     const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
     assert.equal(saved.someUnknownKey, 42, 'unknown keys are preserved')
     assert.equal(saved.links.length, 2)
-    assert.equal((fs.statSync(file).mode & 0o777), 0o600)
+    // Windows has no POSIX permission bits
+    if (process.platform !== 'win32') assert.equal((fs.statSync(file).mode & 0o777), 0o600)
 })
 
 test('workspaces: duplicate names select the existing one; removal cascades links', () => {
