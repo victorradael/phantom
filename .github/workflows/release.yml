@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    branches:
+      - master
 
 permissions:
   contents: write
@@ -58,6 +61,7 @@ jobs:
         run: node dist/phantom.mjs --version
 
   release:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     needs: test
 
