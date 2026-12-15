@@ -1,82 +1,81 @@
 # <img src="public/icon.png" width="32" height="32" align="center" alt="Phantom icon"> Phantom
 
-A minimalist, elegant, and productivity-focused browser. Phantom was designed to be a lightweight reference tool, always at hand while you work on other tasks.
+A silent, focused companion for your useful links — now living in the terminal. Phantom keeps your links organized in workspaces and tags, works fully offline, and optionally syncs with your own server.
+
+```
+ 👻 Phantom v3.0.0                                                     ● conectado
+╭─────────────────────────╮╭──────────────────────────────────────────────────────╮
+│ Workspaces              ││ Trabalho · 2 links                                   │
+│                         ││ Filtrar (t): dev · docs                              │
+│ 1 ▸ Trabalho        2 ✓ ││                                                      │
+│ 2   Estudos         1 ◐ ││ › Phantom repo                                 [dev] │
+│                         ││   github.com/victorradael/phantom                    │
+│                         ││   developer.mozilla.org                 [dev] [docs] │
+╰─────────────────────────╯╰──────────────────────────────────────────────────────╯
+ Enter abrir · a adicionar · e editar · y copiar · m mover · t filtrar · ? ajuda
+```
 
 ---
 
-## ✨ Visual Identity & Experience
-Phantom abandons the standard browser look for a modern native app experience:
-- **Frameless Window**: Interface without borders or system title bars, maximizing content space.
-- **Minimalist Identity**: Custom icon reflecting its stealthy, focused nature.
-- **Smart Favicons**: The header and dashboard automatically display site icons (favicons) with a resilient fallback system.
-- **Dynamic Title**: The header acts as a smart tab, updating the title as you navigate.
+## 🚀 Features
+- **Workspaces**: organize links in workspaces; jump between them with `1`–`9`.
+- **Links**: add, edit, copy, move between workspaces and remove — with optional aliases.
+- **Tags**: up to 3 free-text tags per link and an AND filter (`t`).
+- **Global search** (`/`): case-insensitive search over names and URLs, grouped by workspace.
+- **Offline-first**: everything is stored locally first; the network is never required.
+- **Sync** (optional): push/pull workspaces, links and tags to the Phantom backend (`backend/`), with per-link and per-workspace sync status (`✓` synced, `◐` partial, `○`/`⇡` pending).
+- **Open anywhere**: links open in your default browser, a browser of your choice, or a terminal browser (`w3m`, `lynx`, `carbonyl`…) right inside the terminal.
+- **Bitwarden**: `b` opens your Bitwarden web vault.
+- **Update notice**: Phantom tells you when a new release is out.
+- **Keyboard-first**: press `?` for every shortcut; `q` or `Ctrl + Q` to quit.
 
-## 🚀 Key Features
-- **Workspaces Dashboard**: Save and organize your frequent URLs with custom aliases.
-- **Always on Top**: Pin the window over other apps with a single click for continuous reference.
-- **Bitwarden Sidebar**: Integrated password manager via a resizable sidebar.
-- **Elegant Error Handling**: Custom error screen for failed connections or invalid URLs.
-- **Automatic Updates**: Detects new versions on startup and offers in-app download and install without leaving the app.
-- **Quick Shortcuts**: Instantly close the application with `Ctrl + Q`.
+## 📦 Installation
 
----
+Requires **Node.js 20+**.
 
-## 🛠️ Tech Stack
-- **Engine**: Electron + Chromium
-- **Frontend**: React + Vite
-- **Styling**: Tailwind CSS (Modern Dark Theme)
-- **Icons**: Lucide Icons + DuckDuckGo Favicon Service
-- **Persistence**: `electron-store` (encrypted via OS keychain)
-
-## 📦 Getting Started
-
-### Installation for Users
-We recommend downloading the official compiled version to avoid the need for compilation:
-👉 **[Download latest version (GitHub Releases)](https://github.com/victorradael/phantom/releases)**
-
-### Linux
-
-#### Quick Install & Update (Debian/Ubuntu/AppImage)
-You can install or update Phantom to the latest version with a single command. The script automatically detects and replaces existing versions:
+### Linux / macOS
 ```bash
 curl -fsSL https://raw.githubusercontent.com/victorradael/phantom/master/scripts/install.sh | bash
 ```
+This installs `phantom` into `~/.local/bin` (no sudo). Upgrading from the desktop (Electron) version? The script removes it and **keeps your data** — the terminal app reads the same `~/.config/Phantom/config.json`.
 
 To uninstall:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/victorradael/phantom/master/scripts/uninstall.sh | bash
 ```
 
-#### Manual Installation
-- Download the `.deb` or `.AppImage` from the [latest release](https://github.com/victorradael/phantom/releases/latest).
+### Windows / manual
+Download `phantom.mjs` from the [latest release](https://github.com/victorradael/phantom/releases/latest) and run `node phantom.mjs`.
 
-### For Developers
+## ⚙️ Configuration
+Press `s` inside the app to configure:
+- **Sync API URL and token** — leave empty to stay offline-only. Tokens are generated by the backend (`POST /admin/tokens`).
+- **Browser command** — e.g. `firefox`, `chromium --app`; empty means the system default.
+- **Open links inside the terminal** — run the browser command attached to the terminal (for `w3m`, `lynx`, `carbonyl`…). Phantom steps aside and comes back when you quit the browser.
 
-This project uses **Yarn 4** managed via [Corepack](https://yarnpkg.com/corepack), which is bundled with Node.js 16.9+.
+Environment variables: `PHANTOM_CONFIG_DIR` (data directory) and `PHANTOM_BROWSER` (default browser command).
 
-**First-time machine setup** (run once per machine):
+## 🛠️ Development
+
+This project uses **Yarn 4** via [Corepack](https://yarnpkg.com/corepack):
 ```bash
-corepack enable
-corepack install
-```
-
-**Clone and run**:
-```bash
+corepack enable && corepack install
 git clone https://github.com/victorradael/phantom
 cd phantom
 yarn
+yarn dev     # build and run
+yarn test    # core + sync tests (against an in-memory mock of the backend)
+yarn build   # bundle to dist/phantom.mjs
 ```
 
-**Development**: `yarn dev`
-**Local Build**: `yarn build:linux`
+### Tech Stack
+- **Interface**: [Ink](https://github.com/vadimdemedes/ink) (React for the terminal)
+- **Core**: plain Node.js modules in `src/core` (storage, sync, analysis) — UI-agnostic
+- **Bundle**: esbuild → single self-contained `phantom.mjs`
+- **Persistence**: JSON file compatible with the former `electron-store` format
+- **Backend**: FastAPI + PostgreSQL (`backend/`)
 
----
-
-## 🔐 Bitwarden Integration
-Instead of complex extensions, we use the official **Web Vault** in a sidebar:
-1.  Open the sidebar via the **Shield** icon or button on the Dashboard.
-2.  Resize the width by pulling the side edge.
-3.  Your credentials will always be at hand to copy/paste securely.
+See [`specs/terminal-ui.md`](specs/terminal-ui.md) for the migration from Electron and the feature mapping.
 
 ## 📄 License
 This project is licensed under the MIT license. Created by Victor Radael.
